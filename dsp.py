@@ -5,7 +5,7 @@ from numpy.fft import rfft, irfft
 _EPS = 1e-8
 
 def hann_sqrt(N: int) -> np.ndarray:
-    """Sqrt-Hann window for perfect 50% OLA reconstruction."""
+    """Sqrt-Hann 窗用于实现完美的 50% 重叠相加 (OLA) 重构。"""
     w = np.hanning(N)
     return np.sqrt(w + _EPS)
 
@@ -62,9 +62,9 @@ class NoiseSuppressor:
 
     def calibrate_noise(self, chunk: np.ndarray):
         """
-        Update noise magnitude estimate using EMA during calibration period.
+        在校准期间使用指数移动平均 (EMA) 更新噪声幅度估计。
         """
-        # Build full frame using previous tail + current hop
+        # 使用之前的尾部数据 + 当前 hop 构建完整帧
         frame = np.concatenate([self._prev_input_tail, chunk]).astype(np.float32)
         self._prev_input_tail = chunk[-(self.frame_len - self.hop):].copy()
 
@@ -75,48 +75,48 @@ class NoiseSuppressor:
 
     def process(self, chunk: np.ndarray) -> np.ndarray:
         """
-        Process one hop-sized chunk and return hop-sized denoised audio.
+        处理一个 hop 大小的音频块并返回一个 hop 大小的去噪音频。
         """
-        # Construct frame
+        # 构建帧
         frame = np.concatenate([self._prev_input_tail, chunk]).astype(np.float32)
         self._prev_input_tail = chunk[-(self.frame_len - self.hop):].copy()
 
         frame = self._apply_highpass(frame)
 
-        # Analysis
+        # 分析
         X = rfft(frame * self.win)
         mag = np.abs(X)
         phase = np.angle(X)
 
-        # Update noise (slower update during speech; here basic EMA)
+        # 更新噪声 (在语音期间更新较慢；此处使用基础 EMA)
         self._noise_mag = self.ema_alpha * self._noise_mag + (1 - self.ema_alpha) * mag
 
-        # Spectral subtraction with flooring
+        # 带底限的谱减法
         clean_mag = np.maximum(mag - self.beta * self._noise_mag,
                                self.noise_floor * self._noise_mag)
 
-        # Wiener-like gain
+        # 类维纳增益
         gain = clean_mag / (mag + _EPS)
 
-        # Smooth gain over time
+        # 在时间上平滑增益
         if self._prev_gain is None:
             self._prev_gain = gain
         gain = self.gain_smooth * self._prev_gain + (1 - self.gain_smooth) * gain
         self._prev_gain = gain
 
-        # Synthesis
+        # 合成
         Y = gain * mag * np.exp(1j * phase)
         y_frame = irfft(Y).astype(np.float32)
 
-        # OLA with sqrt-hann synthesis
+        # 使用 sqrt-hann 窗进行合成重叠相加 (OLA)
         y_frame *= self.win
 
-        # Output hop
+        # 输出 hop
         out = self._ola[:self.hop].copy()
-        # Shift ola buffer
+        # 移动 ola 缓冲区
         self._ola[:-self.hop] = self._ola[self.hop:]
         self._ola[-self.hop:] = 0.0
-        # Add current frame at buffer start
+        # 将当前帧添加到缓冲区开始位置
         self._ola += y_frame
 
         return out

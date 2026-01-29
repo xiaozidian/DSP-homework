@@ -1,10 +1,23 @@
 samplerate: 16000
 frame_ms: 20
-calib_sec: 1.0
-highpass_hz: 80
-noise_beta: 1.0
-noise_floor: 0.02
-ema_alpha: 0.96        # noise tracking (closer to 1.0 = slower)
-gain_smooth: 0.8       # temporal smoothing of spectral gain
+
+# calib_sec: 1.0
+# highpass_hz: 80
+# noise_beta: 1.0
+# noise_floor: 0.02
+# ema_alpha: 0.96        # noise tracking (closer to 1.0 = slower)
+# gain_smooth: 0.8       # temporal smoothing of spectral gain
+
+calib_sec: 2.0
+highpass_hz: 200       # I80 to 200 to cut low rumble
+noise_beta: 3.0        # 1.0 to 3.0 for aggressive over-subtraction
+noise_floor: 0.001     # 0.02 to 0.001 to darken background
+ema_alpha: 0.95        # noise tracking (closer to 1.0 = slower)
+gain_smooth: 0.7       # Reduced smoothing slightly for faster reaction
+
 device_in: default
 device_out: default
+save_input: "input.wav"   # Path to save raw microphone input (or null to disable)
+save_output: "output.wav" # Path to save denoised output (or null to disable)
+realtime_output: false     # Whether to play processed audio to speakers
+output_gain: 3          # Linear gain to compensate for volume loss (1.0 = no change)
