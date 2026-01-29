@@ -11,8 +11,3 @@ __pycache__/
 # VSCode / PyCharm
 .vscode/
 .idea/
-
-# Generated artifacts (audio / plots)
-*.wav
-*.mp4
-result.png
